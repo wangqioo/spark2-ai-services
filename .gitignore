@@ -1,0 +1,22 @@
+# 模型文件
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# 日志
+*.log
+logs/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# 敏感配置
+*.env
+.env.*
+secrets/
