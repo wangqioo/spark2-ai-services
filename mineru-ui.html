@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MinerU 文档解析</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f8;color:#1a1a2e;min-height:100vh;display:flex;flex-direction:column}
+
+/* ── Overlay / Modal ────────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(10,10,30,.55);display:flex;align-items:center;justify-content:center;z-index:9999}
+.overlay.hidden{display:none}
+.modal{background:#fff;border-radius:16px;padding:36px 32px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.2)}
+.modal h2{font-size:20px;font-weight:800;color:#1a1a2e;margin-bottom:6px}
+.modal .sub{font-size:13px;color:#888;margin-bottom:24px}
+.modal label{display:block;font-size:12px;font-weight:700;color:#666;margin-bottom:5px;margin-top:14px}
+.modal input{width:100%;border:1.5px solid #dde0f0;border-radius:8px;padding:10px 12px;font-size:14px;color:#1a1a2e;outline:none;transition:border .15s}
+.modal input:focus{border-color:#4f46e5}
+.modal-btn{width:100%;background:#4f46e5;color:#fff;border:none;border-radius:9px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;margin-top:20px;transition:background .15s}
+.modal-btn:hover{background:#4338ca}
+.modal-switch{text-align:center;font-size:13px;color:#888;margin-top:16px}
+.modal-switch a{color:#4f46e5;cursor:pointer;font-weight:600;text-decoration:none}
+.modal-err{font-size:12px;color:#dc2626;margin-top:10px;padding:8px 12px;background:#fef2f2;border-radius:6px;display:none}
+.modal-err.show{display:block}
+
+/* ── Layout ─────────────────────────────────────────── */
+header{background:#fff;border-bottom:1px solid #e2e4ed;padding:13px 24px;display:flex;align-items:center;gap:12px;z-index:100;flex-shrink:0}
+.logo{font-size:20px;font-weight:800;color:#1a1a2e;letter-spacing:-.5px}.logo span{color:#4f46e5}
+.ver{font-size:11px;background:#eef2ff;color:#4f46e5;padding:2px 8px;border-radius:20px;font-weight:600}
+.hdr-right{margin-left:auto;display:flex;align-items:center;gap:12px}
+.user-chip{display:flex;align-items:center;gap:8px;background:#eef2ff;border-radius:20px;padding:6px 14px 6px 8px;font-size:13px;font-weight:600;color:#4f46e5;cursor:default}
+.user-chip .avatar{width:24px;height:24px;border-radius:50%;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800}
+.logout-btn{background:none;border:1.5px solid #e2e4ed;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:600;color:#888;cursor:pointer;transition:all .15s}
+.logout-btn:hover{border-color:#4f46e5;color:#4f46e5}
+
+.body-wrap{display:flex;flex:1;overflow:hidden}
+
+/* ── Sidebar (history) ──────────────────────────────── */
+.sidebar{width:270px;background:#fff;border-right:1px solid #e2e4ed;display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.sidebar.collapsed{width:0;border:none}
+.sb-head{padding:16px 16px 10px;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sb-head h3{font-size:13px;font-weight:800;color:#444;text-transform:uppercase;letter-spacing:.5px}
+.sb-refresh{background:none;border:none;cursor:pointer;color:#aaa;font-size:15px;padding:3px 6px;border-radius:5px}
+.sb-refresh:hover{background:#eef2ff;color:#4f46e5}
+.sb-list{flex:1;overflow-y:auto;padding:8px 8px}
+.sb-empty{text-align:center;color:#bbb;font-size:13px;padding:32px 16px}
+.hi-item{padding:10px 12px;border-radius:9px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:all .15s;position:relative}
+.hi-item:hover{background:#f5f7ff;border-color:#e8eaf6}
+.hi-item.active{background:#eef2ff;border-color:#c7d2fe}
+.hi-fn{font-size:13px;font-weight:600;color:#1a1a2e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:22px}
+.hi-meta{font-size:11px;color:#aaa;margin-top:3px}
+.hi-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px;white-space:nowrap}
+.hi-badge.done{background:#d1fae5;color:#059669}
+.hi-badge.running{background:#dbeafe;color:#2563eb}
+.hi-badge.failed{background:#fee2e2;color:#dc2626}
+.hi-badge.pending{background:#f3f4f6;color:#6b7280}
+.hi-del{position:absolute;top:9px;right:8px;background:none;border:none;cursor:pointer;color:#ddd;font-size:13px;line-height:1;padding:2px 4px;border-radius:4px;opacity:0}
+.hi-item:hover .hi-del{opacity:1}
+.hi-del:hover{background:#fee2e2;color:#dc2626}
+
+/* ── Main content ───────────────────────────────────── */
+.main{flex:1;overflow-y:auto;padding:24px 24px}
+.container{max-width:1000px;margin:0 auto}
+.card{background:#fff;border-radius:14px;border:1px solid #e2e4ed;padding:22px 24px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.card-title{font-size:12px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px}
+
+/* Upload zone */
+.upload-zone{border:2px dashed #c4c9f0;border-radius:10px;padding:36px 24px;text-align:center;cursor:pointer;transition:all .2s;background:#fafbff}
+.upload-zone:hover,.upload-zone.drag-over{border-color:#4f46e5;background:#eef2ff}
+.uz-icon{font-size:38px;margin-bottom:8px}
+.uz-title{font-size:15px;font-weight:600;color:#4f46e5;margin-bottom:3px}
+.uz-sub{font-size:12px;color:#aaa}
+.upload-zone input{display:none}
+.file-chip{display:flex;align-items:center;gap:10px;padding:11px 14px;background:#eef2ff;border-radius:8px;margin-top:12px}
+.fc-name{font-weight:600;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fc-size{font-size:11px;color:#888;white-space:nowrap}
+.fc-rm{background:none;border:none;cursor:pointer;color:#aaa;font-size:16px;padding:0 4px}.fc-rm:hover{color:#ef4444}
+
+/* Options */
+.opts-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(195px,1fr));gap:10px;margin-top:4px}
+.opt-block{background:#f8f9ff;border:1px solid #e8eaf6;border-radius:10px;padding:11px 13px}
+.opt-block label.opt-label{display:block;font-size:11px;font-weight:700;color:#777;text-transform:uppercase;letter-spacing:.4px;margin-bottom:7px}
+.opt-block select,.opt-block input[type=number]{width:100%;border:1px solid #dde0f0;border-radius:6px;padding:6px 9px;font-size:13px;background:#fff;color:#1a1a2e}
+.page-range{display:flex;gap:6px;align-items:center}
+.page-range input{flex:1}
+.page-range span{font-size:11px;color:#aaa;white-space:nowrap}
+
+/* Toggles */
+.toggles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:7px;margin-top:4px}
+.tog-row{display:flex;align-items:center;justify-content:space-between;padding:9px 13px;background:#f8f9ff;border:1px solid #e8eaf6;border-radius:8px;gap:8px}
+.tog-label{font-size:13px;font-weight:500;color:#333;flex:1}
+.tog-desc{font-size:11px;color:#aaa;margin-top:1px}
+.toggle-sw{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle-sw input{opacity:0;width:0;height:0}
+.slider{position:absolute;cursor:pointer;top:0;left:0;right:0;bottom:0;background:#d1d5db;border-radius:20px;transition:.25s}
+.slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+input:checked+.slider{background:#4f46e5}
+input:checked+.slider:before{transform:translateX(16px)}
+
+/* Advanced */
+.adv-toggle{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0;color:#888;font-size:13px;font-weight:600;user-select:none;margin-top:4px}
+.adv-toggle:hover{color:#4f46e5}
+.adv-toggle .chevron{transition:transform .2s;font-size:11px}
+.adv-toggle.open .chevron{transform:rotate(90deg)}
+.adv-body{display:none}.adv-body.open{display:block}
+
+/* Actions */
+.actions-row{display:flex;gap:10px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.parse-btn{background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:11px 32px;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s}
+.parse-btn:hover{background:#4338ca}
+.parse-btn:disabled{background:#a5b4fc;cursor:not-allowed}
+
+/* Progress */
+.pw{margin-top:10px}
+.pt2{height:4px;background:#e5e7eb;border-radius:2px;overflow:hidden}
+.pbar{height:100%;background:linear-gradient(90deg,#4f46e5,#818cf8);border-radius:2px;transition:width .4s;width:0%}
+.sb-status{display:none;align-items:center;gap:10px;padding:11px 15px;border-radius:8px;margin-top:10px;font-size:13px;font-weight:500}
+.sb-status.pending,.sb-status.running{display:flex;background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe}
+.sb-status.completed,.sb-status.done{display:flex;background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0}
+.sb-status.failed{display:flex;background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+.spinner{width:15px;height:15px;border:2px solid #bfdbfe;border-top-color:#2563eb;border-radius:50%;animation:spin .8s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* Results */
+.rs{display:none}
+.rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px}
+.rh h2{font-size:15px;font-weight:700}
+.ra{display:flex;gap:8px;flex-wrap:wrap}
+.ab{padding:6px 13px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;transition:all .15s}
+.bo{background:#fff;border:1px solid #d1d5db;color:#555}.bo:hover{border-color:#4f46e5;color:#4f46e5}
+.bp{background:#4f46e5;border:1px solid #4f46e5;color:#fff}.bp:hover{background:#4338ca}
+.tabs{display:flex;border-bottom:1px solid #e5e7eb;margin-bottom:14px;overflow-x:auto}
+.tab{padding:8px 15px;font-size:13px;font-weight:600;color:#888;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab.active{color:#4f46e5;border-bottom-color:#4f46e5}
+.tab-badge{display:inline-block;background:#4f46e5;color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:4px;vertical-align:middle}
+.tp{display:none}.tp.active{display:block}
+
+/* Markdown */
+.mp{border:1px solid #e5e7eb;border-radius:8px;padding:20px;background:#fff;max-height:580px;overflow-y:auto;font-size:14px;line-height:1.75}
+.mp h1{font-size:20px;border-bottom:1px solid #eee;padding-bottom:8px;margin:18px 0 10px}
+.mp h2{font-size:17px;margin:14px 0 8px}
+.mp h3{font-size:15px;margin:12px 0 6px}
+.mp p{margin:8px 0}
+.mp table{border-collapse:collapse;width:100%;margin:14px 0;font-size:13px}
+.mp th,.mp td{border:1px solid #d1d5db;padding:7px 11px}
+.mp th{background:#f9fafb;font-weight:600}
+.mp pre{background:#f8f9ff;border:1px solid #e5e7eb;border-radius:6px;padding:12px;overflow-x:auto;font-size:12px}
+.mp code{background:#f0f2f8;padding:2px 5px;border-radius:4px;font-size:12px}
+.mp img{max-width:100%;border-radius:6px;margin:8px 0}
+.mp blockquote{border-left:3px solid #4f46e5;padding-left:14px;color:#666;margin:12px 0}
+
+/* Raw text */
+.raw-area{width:100%;height:480px;border:1px solid #e5e7eb;border-radius:8px;padding:16px;font-family:monospace;font-size:12px;resize:vertical;background:#f8f9ff;color:#333}
+
+/* Images gallery */
+.img-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.ig-card{border:1px solid #e5e7eb;border-radius:8px;overflow:hidden;cursor:pointer;transition:box-shadow .2s}
+.ig-card:hover{box-shadow:0 4px 16px rgba(79,70,229,.15)}
+.ig-card img{width:100%;height:130px;object-fit:contain;background:#f8f9ff}
+.ig-label{font-size:11px;color:#666;padding:6px 8px;background:#fff;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.ig-actions{display:flex;gap:4px;padding:0 6px 8px}
+.ig-dl{font-size:11px;padding:4px 10px;border-radius:5px;background:#eef2ff;color:#4f46e5;border:none;cursor:pointer;font-weight:600;flex:1}
+.ig-dl:hover{background:#e0e7ff}
+.no-img{text-align:center;color:#bbb;padding:32px}
+
+/* Lightbox */
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:9998;align-items:center;justify-content:center;flex-direction:column;gap:16px}
+.lb.open{display:flex}
+.lb img{max-width:90vw;max-height:80vh;border-radius:8px;object-fit:contain}
+.lb-close{position:absolute;top:20px;right:24px;background:rgba(255,255,255,.15);border:none;color:#fff;font-size:22px;cursor:pointer;border-radius:6px;padding:4px 10px}
+.lb-dl{background:#4f46e5;color:#fff;border:none;border-radius:8px;padding:8px 22px;font-size:13px;font-weight:700;cursor:pointer}
+
+/* Sidebar toggle btn */
+.sb-tog-btn{background:none;border:none;cursor:pointer;color:#888;font-size:18px;padding:4px 6px;border-radius:6px;line-height:1}
+.sb-tog-btn:hover{background:#eef2ff;color:#4f46e5}
+</style>
+</head>
+<body>
+
+<!-- Auth overlay -->
+<div class="overlay" id="authOverlay">
+  <div class="modal">
+    <h2 id="authTitle">欢迎使用 MinerU</h2>
+    <p class="sub" id="authSub">请登录以继续</p>
+    <div id="regField" style="display:none">
+      <label>用户名</label>
+      <input id="regUser" type="text" placeholder="至少3个字符" autocomplete="off">
+    </div>
+    <div id="loginField">
+      <label>用户名</label>
+      <input id="loginUser" type="text" placeholder="用户名" autocomplete="username">
+    </div>
+    <label>密码</label>
+    <input id="authPw" type="password" placeholder="至少6个字符" autocomplete="current-password">
+    <div class="modal-err" id="authErr"></div>
+    <button class="modal-btn" id="authBtn" onclick="submitAuth()">登录</button>
+    <p class="modal-switch" id="authSwitch">还没有账号？<a onclick="toggleAuthMode()">立即注册</a></p>
+  </div>
+</div>
+
+<!-- Lightbox -->
+<div class="lb" id="lb" onclick="closeLb(event)">
+  <button class="lb-close" onclick="closeLb()">✕</button>
+  <img id="lbImg" src="" alt="">
+  <button class="lb-dl" onclick="dlLbImg()">下载图片</button>
+</div>
+
+<!-- Header -->
+<header>
+  <button class="sb-tog-btn" id="sbTogBtn" onclick="toggleSidebar()" title="历史记录">☰</button>
+  <div class="logo">Miner<span>U</span></div>
+  <span class="ver">v3.0</span>
+  <div class="hdr-right" id="hdrRight" style="display:none">
+    <div class="user-chip">
+      <div class="avatar" id="avatarLetter">U</div>
+      <span id="hdrUsername">用户</span>
+    </div>
+    <button class="logout-btn" onclick="logout()">退出</button>
+  </div>
+</header>
+
+<!-- Body -->
+<div class="body-wrap">
+  <!-- Sidebar -->
+  <div class="sidebar" id="sidebar">
+    <div class="sb-head">
+      <h3>解析历史</h3>
+      <button class="sb-refresh" onclick="loadHistory()" title="刷新">⟳</button>
+    </div>
+    <div class="sb-list" id="histList">
+      <div class="sb-empty">登录后查看历史</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div class="main">
+    <div class="container">
+
+      <!-- Upload -->
+      <div class="card">
+        <div class="card-title">上传文档</div>
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()"
+             ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+          <div class="uz-icon">📄</div>
+          <div class="uz-title">点击选择或拖拽 PDF 文件</div>
+          <div class="uz-sub">支持 PDF，最大 500MB</div>
+          <input type="file" id="fileInput" accept=".pdf" onchange="onFileSelect(event)">
+        </div>
+        <div class="file-chip" id="fileChip" style="display:none">
+          <span>📎</span>
+          <span class="fc-name" id="fcName"></span>
+          <span class="fc-size" id="fcSize"></span>
+          <button class="fc-rm" onclick="removeFile()">✕</button>
+        </div>
+      </div>
+
+      <!-- Options -->
+      <div class="card">
+        <div class="card-title">解析选项</div>
+        <div class="opts-grid">
+          <div class="opt-block">
+            <label class="opt-label">解析后端</label>
+            <select id="optBackend" onchange="onBackendChange(this.value)">
+              <option value="pipeline" selected>pipeline — 快速稳定</option>
+              <option value="hybrid-auto-engine">hybrid — 高精度（分钟级）</option>
+              <option value="vlm-auto-engine">vlm — 纯视觉模型（分钟级）</option>
+            </select>
+            <div id="backendHint" style="display:none;margin-top:4px;font-size:12px;color:#d97706;background:#fef3c7;padding:4px 8px;border-radius:4px;">
+              VLM 模型首次加载约 15 秒，解析每页约 2-5 秒，请耐心等候。
+            </div>
+          </div>
+          <div class="opt-block">
+            <label class="opt-label">解析模式</label>
+            <select id="optMethod">
+              <option value="auto" selected>auto（自动）</option>
+              <option value="txt">txt（文字版）</option>
+              <option value="ocr">ocr（扫描版）</option>
+            </select>
+          </div>
+          <div class="opt-block">
+            <label class="opt-label">文档语言</label>
+            <select id="optLang">
+              <option value="">自动检测</option>
+              <option value="ch">中文</option>
+              <option value="en">英文</option>
+              <option value="ja">日文</option>
+              <option value="ko">韩文</option>
+              <option value="fr">法文</option>
+              <option value="de">德文</option>
+              <option value="ru">俄文</option>
+              <option value="ar">阿拉伯文</option>
+            </select>
+          </div>
+          <div class="opt-block">
+            <label class="opt-label">页码范围</label>
+            <div class="page-range">
+              <input type="number" id="optStart" placeholder="起始" min="0" value="0">
+              <span>—</span>
+              <input type="number" id="optEnd" placeholder="结束" min="-1" value="-1">
+              <span style="font-size:10px;color:#bbb">(-1=全部)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Feature Toggles -->
+      <div class="card">
+        <div class="card-title">输出内容</div>
+        <div class="toggles-grid">
+          <div class="tog-row">
+            <div><div class="tog-label">提取图片</div><div class="tog-desc">返回文档中的图像</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togImages" checked><span class="slider"></span></label>
+          </div>
+          <div class="tog-row">
+            <div><div class="tog-label">公式识别</div><div class="tog-desc">LaTeX 公式解析</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togFormula" checked><span class="slider"></span></label>
+          </div>
+          <div class="tog-row">
+            <div><div class="tog-label">表格识别</div><div class="tog-desc">HTML 表格还原</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togTable" checked><span class="slider"></span></label>
+          </div>
+          <div class="tog-row">
+            <div><div class="tog-label">目录结构</div><div class="tog-desc">返回层级目录列表</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togContentList"><span class="slider"></span></label>
+          </div>
+          <div class="tog-row">
+            <div><div class="tog-label">打包下载</div><div class="tog-desc">生成 ZIP 压缩包</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togZip"><span class="slider"></span></label>
+          </div>
+          <div class="tog-row">
+            <div><div class="tog-label">原始 PDF</div><div class="tog-desc">在结果中附带原文件</div></div>
+            <label class="toggle-sw"><input type="checkbox" id="togOriginPdf"><span class="slider"></span></label>
+          </div>
+        </div>
+
+        <div class="adv-toggle" id="advToggle" onclick="toggleAdv()">
+          <span class="chevron">▶</span> 调试选项
+        </div>
+        <div class="adv-body" id="advBody">
+          <div class="toggles-grid">
+            <div class="tog-row">
+              <div><div class="tog-label">中间 JSON</div><div class="tog-desc">布局分析中间结果</div></div>
+              <label class="toggle-sw"><input type="checkbox" id="togMiddleJson"><span class="slider"></span></label>
+            </div>
+            <div class="tog-row">
+              <div><div class="tog-label">模型 JSON</div><div class="tog-desc">AI 模型原始输出</div></div>
+              <label class="toggle-sw"><input type="checkbox" id="togModelJson"><span class="slider"></span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="card">
+        <div class="actions-row">
+          <button class="parse-btn" id="parseBtn" onclick="submitParse()">开始解析</button>
+        </div>
+        <div class="pw">
+          <div class="pt2"><div class="pbar" id="pbar"></div></div>
+          <div class="sb-status" id="statusBox"></div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="card rs" id="resultSection">
+        <div class="rh">
+          <h2 id="resTitle">解析结果</h2>
+          <div class="ra" id="resActions"></div>
+        </div>
+        <div class="tabs" id="tabBar"></div>
+        <div id="tabContent"></div>
+      </div>
+
+    </div><!-- /container -->
+  </div><!-- /main -->
+</div><!-- /body-wrap -->
+
+<script>
+// ─────────────────────────────────────────────────────────────────────────────
+// Auth state
+// ─────────────────────────────────────────────────────────────────────────────
+let AUTH_TOKEN = localStorage.getItem('mineru_token') || '';
+let AUTH_USER  = localStorage.getItem('mineru_user')  || '';
+let isRegMode  = false;
+
+function authHeaders() {
+  return { 'Authorization': 'Bearer ' + AUTH_TOKEN };
+}
+
+function setAuth(token, username) {
+  AUTH_TOKEN = token; AUTH_USER = username;
+  localStorage.setItem('mineru_token', token);
+  localStorage.setItem('mineru_user',  username);
+}
+
+function clearAuth() {
+  AUTH_TOKEN = ''; AUTH_USER = '';
+  localStorage.removeItem('mineru_token');
+  localStorage.removeItem('mineru_user');
+}
+
+function logout() {
+  clearAuth();
+  showAuthOverlay();
+  document.getElementById('histList').innerHTML = '<div class="sb-empty">登录后查看历史</div>';
+  document.getElementById('hdrRight').style.display = 'none';
+}
+
+function showAuthOverlay() {
+  document.getElementById('authOverlay').classList.remove('hidden');
+}
+function hideAuthOverlay() {
+  document.getElementById('authOverlay').classList.add('hidden');
+}
+
+function toggleAuthMode() {
+  isRegMode = !isRegMode;
+  document.getElementById('authTitle').textContent  = isRegMode ? '创建新账号' : '欢迎使用 MinerU';
+  document.getElementById('authSub').textContent    = isRegMode ? '注册后即可使用全部功能' : '请登录以继续';
+  document.getElementById('regField').style.display = isRegMode ? '' : 'none';
+  document.getElementById('loginField').style.display = isRegMode ? 'none' : '';
+  document.getElementById('authBtn').textContent   = isRegMode ? '注册' : '登录';
+  document.getElementById('authSwitch').innerHTML  = isRegMode
+    ? '已有账号？<a onclick="toggleAuthMode()">立即登录</a>'
+    : '还没有账号？<a onclick="toggleAuthMode()">立即注册</a>';
+  document.getElementById('authErr').classList.remove('show');
+  document.getElementById('authPw').value = '';
+}
+
+async function submitAuth() {
+  const btn = document.getElementById('authBtn');
+  const errEl = document.getElementById('authErr');
+  errEl.classList.remove('show');
+  btn.disabled = true;
+  btn.textContent = '请稍候...';
+
+  const pw = document.getElementById('authPw').value.trim();
+  const username = isRegMode
+    ? document.getElementById('regUser').value.trim()
+    : document.getElementById('loginUser').value.trim();
+
+  if (!username || !pw) {
+    errEl.textContent = '请填写用户名和密码'; errEl.classList.add('show');
+    btn.disabled = false; btn.textContent = isRegMode ? '注册' : '登录';
+    return;
+  }
+
+  try {
+    const url = isRegMode ? '/auth/register' : '/auth/login';
+    const r = await fetch(url, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({username, password: pw})
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail || '请求失败');
+    setAuth(data.token, data.username);
+    hideAuthOverlay();
+    onLoggedIn();
+  } catch(e) {
+    errEl.textContent = e.message; errEl.classList.add('show');
+  }
+  btn.disabled = false; btn.textContent = isRegMode ? '注册' : '登录';
+}
+
+function onLoggedIn() {
+  document.getElementById('hdrRight').style.display = '';
+  document.getElementById('hdrUsername').textContent = AUTH_USER;
+  document.getElementById('avatarLetter').textContent = AUTH_USER[0].toUpperCase();
+  loadHistory();
+}
+
+// on page load
+window.addEventListener('DOMContentLoaded', () => {
+  if (AUTH_TOKEN && AUTH_USER) {
+    // verify token still valid
+    fetch('/auth/me', {headers: authHeaders()})
+      .then(r => {
+        if (r.ok) { hideAuthOverlay(); onLoggedIn(); }
+        else { clearAuth(); showAuthOverlay(); }
+      }).catch(() => showAuthOverlay());
+  } else {
+    showAuthOverlay();
+  }
+});
+
+// Enter key in auth form
+['loginUser','regUser','authPw'].forEach(id => {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('keydown', e => { if(e.key==='Enter') submitAuth(); });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Sidebar & history
+// ─────────────────────────────────────────────────────────────────────────────
+let sidebarOpen = true;
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('collapsed', !sidebarOpen);
+}
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(iso + (iso.endsWith('Z') ? '' : 'Z'));
+  return d.toLocaleDateString('zh-CN', {month:'2-digit',day:'2-digit'})
+       + ' ' + d.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+}
+
+let histItems = [];
+
+async function loadHistory() {
+  if (!AUTH_TOKEN) return;
+  try {
+    const r = await fetch('/api/history', {headers: authHeaders()});
+    if (!r.ok) { if(r.status===401){logout();} return; }
+    histItems = await r.json();
+    renderHistory();
+  } catch(e) { console.error(e); }
+}
+
+function renderHistory() {
+  const list = document.getElementById('histList');
+  if (!histItems.length) {
+    list.innerHTML = '<div class="sb-empty">暂无历史记录</div>'; return;
+  }
+  list.innerHTML = histItems.map(t => `
+    <div class="hi-item" id="hi-${t.id}" onclick="loadHistoryItem('${t.id}')">
+      <button class="hi-del" title="删除" onclick="deleteHistItem(event,'${t.id}')">✕</button>
+      <div class="hi-fn" title="${t.filename}">${t.filename}</div>
+      <div class="hi-meta">
+        <span class="hi-badge ${t.status}">${
+          t.status==='done'?'完成':t.status==='running'?'进行中':t.status==='failed'?'失败':'等待'
+        }</span>
+        ${t.pages ? ` · ${t.pages}页` : ''}
+        <br>${fmtDate(t.submitted)}
+      </div>
+    </div>`).join('');
+}
+
+async function deleteHistItem(e, id) {
+  e.stopPropagation();
+  if (!confirm('确认删除该条历史？')) return;
+  try {
+    await fetch('/api/history/'+id, {method:'DELETE', headers: authHeaders()});
+    histItems = histItems.filter(t=>t.id!==id);
+    renderHistory();
+    if (currentTaskId === id) {
+      document.getElementById('resultSection').style.display='none';
+      currentTaskId = null;
+    }
+  } catch(e) { console.error(e); }
+}
+
+async function loadHistoryItem(id) {
+  // Mark active
+  document.querySelectorAll('.hi-item').forEach(el=>el.classList.remove('active'));
+  const el = document.getElementById('hi-'+id);
+  if (el) el.classList.add('active');
+
+  const item = histItems.find(t=>t.id===id);
+  if (!item) return;
+
+  // Scroll main area to top so user sees the result section
+  document.querySelector('.main').scrollTop = 0;
+
+  if (item.status === 'done') {
+    // Show loading state in result section while fetching
+    const rs = document.getElementById('resultSection');
+    rs.style.display = 'block';
+    document.getElementById('resTitle').textContent = item.filename;
+    document.getElementById('resActions').innerHTML = '';
+    document.getElementById('tabBar').innerHTML = '';
+    document.getElementById('tabContent').innerHTML =
+      '<div style="padding:40px;text-align:center;color:#888"><div class="spinner" style="margin:0 auto 12px"></div>加载中...</div>';
+
+    try {
+      const r = await fetch('/api/history/'+id+'/result', {headers: authHeaders()});
+      if (!r.ok) {
+        const err = await r.json().catch(()=>({detail:'请求失败'}));
+        document.getElementById('tabContent').innerHTML =
+          '<div style="padding:32px;text-align:center;color:#dc2626">加载失败：' + (err.detail||r.status) + '</div>';
+        return;
+      }
+      const d = await r.json();
+      showResults(item.filename, d.md_content||'', d.images||[], null, null, null, null);
+    } catch(e) {
+      document.getElementById('tabContent').innerHTML =
+        '<div style="padding:32px;text-align:center;color:#dc2626">网络错误：' + e.message + '</div>';
+    }
+  } else if (item.status === 'running') {
+    currentTaskId = id;
+    setStatus('running', '该任务正在解析中，请稍候...');
+    document.getElementById('resultSection').style.display = 'none';
+    document.querySelector('.main').scrollTop = 999;
+    pollTaskStatus(id);
+  } else if (item.status === 'failed') {
+    document.getElementById('resultSection').style.display = 'none';
+    setStatus('failed', '解析失败: ' + (item.error||'未知错误'));
+    document.querySelector('.main').scrollTop = 999;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Upload / File handling
+// ─────────────────────────────────────────────────────────────────────────────
+let selectedFile = null;
+
+function onBackendChange(val) {
+  const hint = document.getElementById('backendHint');
+  hint.style.display = (val === 'hybrid-auto-engine' || val === 'vlm-auto-engine') ? '' : 'none';
+}
+function onFileSelect(e) {
+  const file = e.target.files[0];
+  if (file) setFile(file);
+}
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropZone').classList.add('drag-over'); }
+function onDragLeave(e) { document.getElementById('dropZone').classList.remove('drag-over'); }
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) setFile(file);
+}
+function setFile(file) {
+  if (!file.name.toLowerCase().endsWith('.pdf')) { alert('仅支持 PDF 文件'); return; }
+  selectedFile = file;
+  document.getElementById('fcName').textContent = file.name;
+  document.getElementById('fcSize').textContent = (file.size/1024/1024).toFixed(1)+' MB';
+  document.getElementById('fileChip').style.display='flex';
+  document.querySelector('.upload-zone').style.display='none';
+}
+function removeFile() {
+  selectedFile=null;
+  document.getElementById('fileInput').value='';
+  document.getElementById('fileChip').style.display='none';
+  document.querySelector('.upload-zone').style.display='';
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Parse submission
+// ─────────────────────────────────────────────────────────────────────────────
+let currentTaskId = null;
+let pollTimer = null;
+
+async function submitParse() {
+  if (!AUTH_TOKEN) { showAuthOverlay(); return; }
+  if (!selectedFile) { alert('请先选择 PDF 文件'); return; }
+
+  const btn = document.getElementById('parseBtn');
+  btn.disabled = true; btn.textContent = '提交中...';
+  setStatus('pending', '正在提交任务...');
+  setProgress(5);
+  document.getElementById('resultSection').style.display='none';
+
+  const form = new FormData();
+  form.append('file', selectedFile, selectedFile.name);
+  form.append('backend', document.getElementById('optBackend').value);
+  form.append('parse_method', document.getElementById('optMethod').value);
+  const lang = document.getElementById('optLang').value;
+  if (lang) form.append('lang', lang);
+  form.append('start_page_id', document.getElementById('optStart').value||'0');
+  form.append('end_page_id', document.getElementById('optEnd').value||'-1');
+  form.append('return_images', document.getElementById('togImages').checked?'true':'false');
+  form.append('formula_enable', document.getElementById('togFormula').checked?'true':'false');
+  form.append('table_enable', document.getElementById('togTable').checked?'true':'false');
+  form.append('return_content_list', document.getElementById('togContentList').checked?'true':'false');
+  form.append('is_json_md_dump', document.getElementById('togZip').checked?'true':'false');
+  form.append('return_origin_pdf', document.getElementById('togOriginPdf').checked?'true':'false');
+  form.append('return_middle_json', document.getElementById('togMiddleJson').checked?'true':'false');
+  form.append('return_model_json', document.getElementById('togModelJson').checked?'true':'false');
+
+  try {
+    const r = await fetch('/api/submit', {method:'POST', headers: authHeaders(), body:form});
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.detail||'提交失败');
+    currentTaskId = data.task_id;
+    const backend = document.getElementById('optBackend').value;
+    const isVlm = backend === 'hybrid-auto-engine' || backend === 'vlm-auto-engine';
+    setStatus('running', isVlm
+      ? '解析进行中（VLM 模式，请耐心等候，可能需要数分钟）...'
+      : '解析进行中，请稍候...');
+    setProgress(15);
+    btn.textContent = '解析中...';
+    await loadHistory();
+    pollTaskStatus(data.task_id);
+  } catch(e) {
+    setStatus('failed', '提交失败: '+e.message);
+    setProgress(0);
+    btn.disabled=false; btn.textContent='开始解析';
+  }
+}
+
+async function pollTaskStatus(taskId) {
+  if (pollTimer) clearTimeout(pollTimer);
+  try {
+    const r = await fetch('/api/tasks/'+taskId, {headers: authHeaders()});
+    if (!r.ok) { if(r.status===401) logout(); return; }
+    const data = await r.json();
+    const st = data.status;
+
+    if (st==='done') {
+      setStatus('done', '解析完成！');
+      setProgress(100);
+      document.getElementById('parseBtn').disabled=false;
+      document.getElementById('parseBtn').textContent='开始解析';
+      await loadHistory();
+      // fetch result
+      const rr = await fetch('/api/tasks/'+taskId+'/result', {headers: authHeaders()});
+      if (rr.ok) {
+        const rd = await rr.json();
+        showResults(data.filename, rd.md_content||'', rd.images||[], null, null, null, null);
+      }
+    } else if (st==='failed') {
+      setStatus('failed', '解析失败: '+(data.error||'未知错误'));
+      setProgress(0);
+      document.getElementById('parseBtn').disabled=false;
+      document.getElementById('parseBtn').textContent='开始解析';
+      await loadHistory();
+    } else {
+      // still running
+      setProgress(p => Math.min(p+3, 88));
+      pollTimer = setTimeout(() => pollTaskStatus(taskId), 2500);
+    }
+  } catch(e) {
+    pollTimer = setTimeout(() => pollTaskStatus(taskId), 4000);
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Status / progress helpers
+// ─────────────────────────────────────────────────────────────────────────────
+let _prog = 0;
+function setProgress(v) {
+  _prog = typeof v==='function' ? v(_prog) : v;
+  document.getElementById('pbar').style.width = _prog+'%';
+}
+function setStatus(state, msg) {
+  const sb = document.getElementById('statusBox');
+  sb.className = 'sb-status '+state;
+  sb.innerHTML = (state==='running'||state==='pending')
+    ? `<div class="spinner"></div><span>${msg}</span>`
+    : `<span>${msg}</span>`;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Results rendering
+// ─────────────────────────────────────────────────────────────────────────────
+function showResults(filename, mdContent, images, contentList, middleJson, modelJson, zipUrl) {
+  const rs = document.getElementById('resultSection');
+  rs.style.display='block';
+  document.getElementById('resTitle').textContent = filename || '解析结果';
+
+  // Actions
+  const ra = document.getElementById('resActions');
+  ra.innerHTML = '';
+  if (mdContent) {
+    const dlMd = makeBtn('下载 Markdown', 'bo', () => dlText(mdContent, (filename||'doc').replace('.pdf','')+'.md', 'text/markdown'));
+    ra.appendChild(dlMd);
+  }
+  if (zipUrl) {
+    const dlZip = makeBtn('下载 ZIP', 'bp', () => window.open(zipUrl));
+    ra.appendChild(dlZip);
+  }
+
+  // Tabs
+  const tabs = [];
+  if (mdContent) tabs.push({id:'preview',label:'预览'});
+  if (mdContent) tabs.push({id:'raw',label:'Markdown 源码'});
+  if (images && images.length) tabs.push({id:'imgs',label:`图片 <span class="tab-badge">${images.length}</span>`});
+  if (contentList) tabs.push({id:'toc',label:'目录'});
+  if (middleJson) tabs.push({id:'mjson',label:'中间 JSON'});
+  if (modelJson) tabs.push({id:'mdjson',label:'模型 JSON'});
+
+  const tabBar = document.getElementById('tabBar');
+  const tabContent = document.getElementById('tabContent');
+
+  if (!tabs.length) {
+    tabBar.innerHTML = '';
+    tabContent.innerHTML = '<div style="padding:40px;text-align:center;color:#aaa">解析完成，但未返回可显示内容。<br><small>（可能是空白页或内容无法提取）</small></div>';
+    return;
+  }
+
+  tabBar.innerHTML = tabs.map((t,i)=>`<div class="tab${i===0?' active':''}" data-tab="${t.id}" onclick="switchTab('${t.id}')">${t.label}</div>`).join('');
+  tabContent.innerHTML = tabs.map((t,i)=>`<div class="tp${i===0?' active':''}" id="tp-${t.id}"></div>`).join('');
+
+  // Fill panels
+  if (mdContent) {
+    const prev = document.getElementById('tp-preview');
+    prev.innerHTML = `<div class="mp" id="mdBody"></div>`;
+    try { document.getElementById('mdBody').innerHTML = marked.parse(mdContent); }
+    catch(e) { document.getElementById('mdBody').textContent = mdContent; }
+    if (window.renderMathInElement) {
+      try { renderMathInElement(document.getElementById('mdBody'), {
+        delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false},
+                    {left:'\\(',right:'\\)',display:false},{left:'\\[',right:'\\]',display:true}],
+        throwOnError:false
+      }); } catch(e){}
+    }
+    document.getElementById('tp-raw').innerHTML = `<textarea class="raw-area" readonly>${escHtml(mdContent)}</textarea>`;
+  }
+  if (images && images.length) {
+    let html = '<div class="img-gallery">';
+    images.forEach((img,i) => {
+      const src = img.url || img;
+      const name = img.name || `image_${i+1}.png`;
+      html += `<div class="ig-card">
+        <img src="${src}" alt="${name}" loading="lazy" onclick="openLb('${src}','${name}')">
+        <div class="ig-label">${name}</div>
+        <div class="ig-actions">
+          <button class="ig-dl" onclick="dlImg('${src}','${name}')">下载</button>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    document.getElementById('tp-imgs').innerHTML = html;
+  }
+  if (contentList) {
+    document.getElementById('tp-toc').innerHTML = `<textarea class="raw-area" readonly>${JSON.stringify(contentList,null,2)}</textarea>`;
+  }
+  if (middleJson) {
+    document.getElementById('tp-mjson').innerHTML = `<textarea class="raw-area" readonly>${JSON.stringify(middleJson,null,2)}</textarea>`;
+  }
+  if (modelJson) {
+    document.getElementById('tp-mdjson').innerHTML = `<textarea class="raw-area" readonly>${JSON.stringify(modelJson,null,2)}</textarea>`;
+  }
+
+  rs.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function makeBtn(txt, cls, fn) {
+  const b = document.createElement('button');
+  b.className = 'ab '+cls; b.innerHTML = txt;
+  b.onclick = fn; return b;
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===id));
+  document.querySelectorAll('.tp').forEach(p=>p.classList.toggle('active', p.id==='tp-'+id));
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lightbox
+// ─────────────────────────────────────────────────────────────────────────────
+let _lbName = '';
+function openLb(src, name) {
+  document.getElementById('lbImg').src = src;
+  _lbName = name;
+  document.getElementById('lb').classList.add('open');
+}
+function closeLb(e) {
+  if (!e || e.target===document.getElementById('lb') || e.target.classList.contains('lb-close'))
+    document.getElementById('lb').classList.remove('open');
+}
+function dlLbImg() { dlImg(document.getElementById('lbImg').src, _lbName); }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Utilities
+// ─────────────────────────────────────────────────────────────────────────────
+function dlText(content, filename, mime) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], {type:mime}));
+  a.download = filename; a.click();
+}
+async function dlImg(src, name) {
+  try {
+    const r = await fetch(src); const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  } catch(e) { window.open(src,'_blank'); }
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function toggleAdv() {
+  document.getElementById('advToggle').classList.toggle('open');
+  document.getElementById('advBody').classList.toggle('open');
+}
+
+// Poll progress bar animation
+let _animFrame;
+function animProgress() {
+  const pb = document.getElementById('parseBtn');
+  if (!pb.disabled) { cancelAnimationFrame(_animFrame); return; }
+  setProgress(p => Math.min(p+0.05, 92));
+  _animFrame = requestAnimationFrame(animProgress);
+}
+</script>
+</body>
+</html>

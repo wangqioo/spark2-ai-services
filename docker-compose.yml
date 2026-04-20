@@ -1,0 +1,51 @@
+services:
+  mineru:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: mineru-service:latest
+    container_name: mineru
+    restart: unless-stopped
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
+      - HOME=/home/wq
+      - MINERU_MODEL_SOURCE=local
+      - MINERU_VLM_PRELOAD=1
+      - MINERU_VIRTUAL_VRAM_SIZE=8
+    ports:
+      - "8767:80"
+      - "8765:8765"
+    volumes:
+      - /home/wq/mineru-env:/home/wq/mineru-env
+      - /home/wq/.local/lib/python3.12/site-packages:/home/wq/.local/lib/python3.12/site-packages:ro
+      - /usr/lib/python3/dist-packages:/usr/lib/python3/dist-packages:ro
+      - /home/wq/.cache/modelscope:/home/wq/.cache/modelscope:ro
+      - /home/wq/mineru.json:/home/wq/mineru.json:ro
+      - mineru-output:/tmp/mineru_output
+      - mineru-uploads:/tmp/mineru_uploads
+    shm_size: '4gb'
+    depends_on:
+      - auth
+
+  auth:
+    build:
+      context: ./auth
+      dockerfile: Dockerfile
+    image: mineru-auth:latest
+    container_name: mineru-auth
+    restart: unless-stopped
+    environment:
+      - DB_PATH=/data/mineru.db
+      - MINERU_URL=http://mineru:8765
+      - JWT_SECRET=${JWT_SECRET:-mineru-please-change-this-secret}
+    volumes:
+      - mineru-userdata:/data
+    expose:
+      - "8780"
+
+volumes:
+  mineru-output:
+  mineru-uploads:
+  mineru-userdata:
