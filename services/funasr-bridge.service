@@ -1,0 +1,16 @@
+[Unit]
+Description=FunASR HTTP Bridge (WebSocket->HTTP)
+After=network.target docker.service
+Requires=docker.service
+
+[Service]
+Type=simple
+User=wq
+ExecStart=/usr/bin/python3 /home/wq/funasr_http_bridge.py --port 8094
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

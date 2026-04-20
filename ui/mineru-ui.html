@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MinerU 文档解析</title>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f6fa; color: #333; min-height: 100vh; }
+header { background: #fff; border-bottom: 1px solid #e8e8e8; padding: 16px 32px; }
+.logo { font-size: 22px; font-weight: 700; color: #1a1a2e; }
+.logo span { color: #4f46e5; }
+.subtitle { font-size: 13px; color: #888; margin-top: 2px; }
+.container { max-width: 1100px; margin: 0 auto; padding: 32px 24px; }
+.card { background: #fff; border-radius: 12px; border: 1px solid #e8e8e8; padding: 28px; margin-bottom: 20px; }
+.upload-zone { border: 2px dashed #c7d2fe; border-radius: 10px; padding: 48px 24px; text-align: center; cursor: pointer; transition: all 0.2s; background: #fafafa; }
+.upload-zone:hover, .upload-zone.drag-over { border-color: #4f46e5; background: #eef2ff; }
+.icon { font-size: 48px; margin-bottom: 12px; }
+.pt { font-size: 16px; font-weight: 600; color: #4f46e5; margin-bottom: 6px; }
+.st { font-size: 13px; color: #888; }
+.upload-zone input { display: none; }
+.file-sel { display: flex; align-items: center; gap: 12px; padding: 14px 18px; background: #eef2ff; border-radius: 8px; margin-top: 16px; }
+.fn { font-weight: 600; font-size: 14px; }
+.fsz { font-size: 12px; color: #888; }
+.rb { margin-left: auto; background: none; border: none; cursor: pointer; color: #888; font-size: 18px; }
+.rb:hover { color: #ef4444; }
+.opt-row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-top: 20px; }
+.opt-g label { display: block; font-size: 12px; font-weight: 600; color: #555; margin-bottom: 6px; text-transform: uppercase; }
+.opt-g select { border: 1px solid #d1d5db; border-radius: 7px; padding: 9px 12px; font-size: 14px; background: #fff; color: #333; }
+.parse-btn { background: #4f46e5; color: #fff; border: none; border-radius: 8px; padding: 10px 28px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.parse-btn:hover { background: #4338ca; }
+.parse-btn:disabled { background: #a5b4fc; cursor: not-allowed; }
+.sb { display: none; align-items: center; gap: 10px; padding: 14px 18px; border-radius: 8px; margin-top: 16px; font-size: 14px; font-weight: 500; }
+.sb.pending,.sb.running { display: flex; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+.sb.completed { display: flex; background: #f0fdf4; color: #16a34a; border: 1px solid #bbf7d0; }
+.sb.failed { display: flex; background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+.spinner { width: 16px; height: 16px; border: 2px solid #bfdbfe; border-top-color: #2563eb; border-radius: 50%; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.pw { margin-top: 10px; }
+.pt2 { height: 4px; background: #e5e7eb; border-radius: 2px; overflow: hidden; }
+.pbar { height: 100%; background: #4f46e5; border-radius: 2px; transition: width 0.4s; width: 0%; }
+.rs { display: none; }
+.rh { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.rh h2 { font-size: 16px; font-weight: 700; }
+.ra { display: flex; gap: 8px; }
+.ab { padding: 7px 16px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.bo { background: #fff; border: 1px solid #d1d5db; color: #555; }
+.bo:hover { border-color: #4f46e5; color: #4f46e5; }
+.bp { background: #4f46e5; border: 1px solid #4f46e5; color: #fff; }
+.bp:hover { background: #4338ca; }
+.tabs { display: flex; border-bottom: 1px solid #e5e7eb; margin-bottom: 16px; }
+.tab { padding: 9px 18px; font-size: 13px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tab.active { color: #4f46e5; border-bottom-color: #4f46e5; }
+.tp { display: none; }
+.tp.active { display: block; }
+.mp { border: 1px solid #e5e7eb; border-radius: 8px; padding: 24px; background: #fff; max-height: 600px; overflow-y: auto; font-size: 15px; line-height: 1.7; }
+.mp h1 { font-size: 22px; border-bottom: 1px solid #eee; padding-bottom: 8px; margin: 20px 0 10px; }
+.mp h2 { font-size: 18px; margin: 16px 0 8px; }
+.mp p { margin: 10px 0; }
+.mp table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+.mp th,.mp td { border: 1px solid #d1d5db; padding: 8px 12px; }
+.mp th { background: #f9fafb; font-weight: 600; }
+.mp code { background: #f3f4f6; padding: 2px 6px; border-radius: 4px; font-family: monospace; font-size: 13px; }
+.mp pre { background: #1e1e2e; color: #cdd6f4; padding: 16px; border-radius: 8px; overflow-x: auto; margin: 12px 0; }
+.mp pre code { background: none; color: inherit; padding: 0; }
+.mr { border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px; background: #1e1e2e; color: #cdd6f4; max-height: 600px; overflow-y: auto; font-family: monospace; font-size: 13px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.toast { position: fixed; bottom: 24px; right: 24px; background: #1a1a2e; color: #fff; padding: 12px 20px; border-radius: 8px; font-size: 14px; opacity: 0; transform: translateY(10px); transition: all 0.3s; pointer-events: none; }
+.toast.show { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Miner<span>U</span></div>
+  <div class="subtitle">本地 PDF 文档解析引擎</div>
+</header>
+<div class="container">
+  <div class="card">
+    <div class="upload-zone" id="uz">
+      <div class="icon">&#128196;</div>
+      <div class="pt">点击上传或拖拽文件到此处</div>
+      <div class="st">支持 PDF、PNG、JPG 格式</div>
+      <input type="file" id="fi" accept=".pdf,.png,.jpg,.jpeg">
+    </div>
+    <div class="file-sel" id="fsel" style="display:none">
+      <span style="font-size:24px">&#128203;</span>
+      <div><div class="fn" id="fname"></div><div class="fsz" id="fsize"></div></div>
+      <button class="rb" id="rb">&#x2715;</button>
+    </div>
+    <div class="opt-row">
+      <div class="opt-g"><label>解析模式</label>
+        <select id="pm"><option value="auto">自动识别</option><option value="txt">文本 PDF</option><option value="ocr">扫描件 OCR</option></select>
+      </div>
+      <div class="opt-g"><label>语言</label>
+        <select id="lang"><option value="ch">中文 / 英文</option><option value="en">仅英文</option></select>
+      </div>
+      <button class="parse-btn" id="pb" disabled>开始解析</button>
+    </div>
+    <div class="pw" id="pw" style="display:none"><div class="pt2"><div class="pbar" id="pbar"></div></div></div>
+    <div class="sb" id="sbr"><div class="spinner" id="sp"></div><span id="sbt">...</span></div>
+  </div>
+  <div class="card rs" id="rs">
+    <div class="rh"><h2>解析结果</h2><div class="ra"><button class="ab bo" id="cb">复制 Markdown</button><button class="ab bp" id="db">下载 .md</button></div></div>
+    <div class="tabs"><div class="tab active" data-tab="pv">预览</div><div class="tab" data-tab="rw">原始 Markdown</div></div>
+    <div class="tp active" id="tab-pv"><div class="mp" id="mprev"></div></div>
+    <div class="tp" id="tab-rw"><div class="mr" id="mraw"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const API='';
+let selFile=null,mdContent='',timer=null;
+const $=id=>document.getElementById(id);
+$('uz').addEventListener('click',()=>$('fi').click());
+$('fi').addEventListener('change',e=>setFile(e.target.files[0]));
+$('uz').addEventListener('dragover',e=>{e.preventDefault();$('uz').classList.add('drag-over');});
+$('uz').addEventListener('dragleave',()=>$('uz').classList.remove('drag-over'));
+$('uz').addEventListener('drop',e=>{e.preventDefault();$('uz').classList.remove('drag-over');setFile(e.dataTransfer.files[0]);});
+function setFile(f){if(!f)return;selFile=f;$('fname').textContent=f.name;$('fsize').textContent=fmt(f.size);$('fsel').style.display='flex';$('pb').disabled=false;}
+$('rb').addEventListener('click',()=>{selFile=null;$('fi').value='';$('fsel').style.display='none';$('pb').disabled=true;setSt('');});
+function fmt(b){if(b<1024)return b+' B';if(b<1048576)return(b/1024).toFixed(1)+' KB';return(b/1048576).toFixed(1)+' MB';}
+$('pb').addEventListener('click',async()=>{
+  if(!selFile)return;
+  $('pb').disabled=true;$('rs').style.display='none';$('pw').style.display='block';$('pbar').style.width='10%';
+  setSt('pending','正在提交任务...');
+  const form=new FormData();
+  form.append('files',selFile);form.append('backend','pipeline');
+  form.append('parse_method',$('pm').value);form.append('lang_list',$('lang').value);form.append('return_md','true');
+  try{
+    const res=await fetch(API+'/tasks',{method:'POST',body:form});
+    const data=await res.json();
+    if(!data.task_id)throw new Error(data.detail||'提交失败');
+    setSt('running','解析中，请稍候...');$('pbar').style.width='30%';
+    poll(data.task_id);
+  }catch(err){setSt('failed','提交失败: '+err.message);$('pb').disabled=false;}
+});
+function poll(tid){
+  let d=0,e=0;
+  timer=setInterval(async()=>{
+    e+=3;d=(d+1)%4;setSt('running','解析中'+'.'.repeat(d)+' ('+e+'s)');
+    const w=parseFloat($('pbar').style.width)||30;
+    if(w<85)$('pbar').style.width=Math.min(w+3,85)+'%';
+    try{
+      const res=await fetch(API+'/tasks/'+tid);const data=await res.json();
+      if(data.status==='completed'){clearInterval(timer);$('pbar').style.width='95%';setSt('completed','解析完成！');getRes(tid);}
+      else if(data.status==='failed'){clearInterval(timer);setSt('failed','解析失败: '+(data.error||'未知'));$('pb').disabled=false;}
+    }catch(err){clearInterval(timer);setSt('failed','网络错误: '+err.message);$('pb').disabled=false;}
+  },3000);
+}
+async function getRes(tid){
+  try{
+    const res=await fetch(API+'/tasks/'+tid+'/result');const data=await res.json();
+    const _k=data.results&&Object.keys(data.results)[0];mdContent=(_k&&data.results[_k]?.md_content)||data.md_content||'';
+    if(!mdContent)throw new Error('未获取到内容');
+    $('pbar').style.width='100%';setTimeout(()=>{$('pw').style.display='none';},600);
+    $('mprev').innerHTML=marked.parse(mdContent);$('mraw').textContent=mdContent;if(typeof renderMathInElement!=='undefined'){renderMathInElement($('mprev'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\[',right:'\\]',display:true},{left:'$',right:'$',display:false},{left:'\\(',right:'\\)',display:false}],throwOnError:false});}
+    $('rs').style.display='block';$('rs').scrollIntoView({behavior:'smooth'});$('pb').disabled=false;
+  }catch(err){setSt('failed','获取结果失败: '+err.message);$('pb').disabled=false;}
+}
+function setSt(type,msg){
+  const b=$('sbr');b.className='sb';
+  if(!type){b.style.display='none';return;}
+  b.classList.add(type);$('sbt').textContent=msg;
+  $('sp').style.display=(type==='running'||type==='pending')?'block':'none';
+}
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    document.querySelectorAll('.tp').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');document.getElementById('tab-'+t.dataset.tab).classList.add('active');
+  });
+});
+$('cb').addEventListener('click',()=>{try{if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(mdContent).then(()=>showToast('已复制到剪贴板'));}else{const ta=document.createElement('textarea');ta.value=mdContent;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();document.execCommand('copy');document.body.removeChild(ta);showToast('已复制到剪贴板');}}catch(e){showToast('复制失败，请手动选择');}});
+$('db').addEventListener('click',()=>{
+  const b=new Blob([mdContent],{type:'text/markdown'});const u=URL.createObjectURL(b);
+  const a=document.createElement('a');a.href=u;a.download=(selFile?.name||'result').replace(/\.[^.]+$/,'')+'.md';
+  a.click();URL.revokeObjectURL(u);showToast('文件已下载');
+});
+function showToast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2500);}
+</script>
+</body>
+</html>

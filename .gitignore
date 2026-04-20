@@ -1,7 +1,28 @@
+# 模型文件
+*.gguf
+*.bin
+*.safetensors
+*.pt
+*.pth
+
+# 日志
+*.log
+logs/
+
+# Python
 __pycache__/
 *.pyc
 *.pyo
-.env
+.venv/
+venv/
+.env/
+
+# 敏感配置
+*.env
+.env.*
+secrets/
+
+# 数据库
 *.db
 *.sqlite3
 mineru-userdata/

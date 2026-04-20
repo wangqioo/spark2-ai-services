@@ -1,0 +1,19 @@
+[Unit]
+Description=OpenClaw ASR Engine (Whisper)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wq
+WorkingDirectory=/home/wq
+ExecStart=/home/wq/whisper.cpp/build/bin/whisper-server -m /home/wq/whisper.cpp/models/ggml-base.bin --host 0.0.0.0 --port 8082
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+Environment="PATH=/usr/local/cuda/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+Environment="LD_LIBRARY_PATH=/usr/local/cuda/lib64"
+
+[Install]
+WantedBy=multi-user.target
